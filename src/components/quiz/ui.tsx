@@ -35,3 +35,12 @@ export function Button({
 export function Card({ className = "", children }: { className?: string; children: ReactNode }) {
   return <div className={`rounded-xl border border-line bg-surface p-5 ${className}`}>{children}</div>;
 }
+
+export function Bar({ value, max, tone }: { value: number; max: number; tone: "good" | "warn" | "accent" }) {
+  const color = tone === "good" ? "bg-good" : tone === "warn" ? "bg-warn" : "bg-accent";
+  return (
+    <div className="h-2 flex-1 overflow-hidden rounded-full bg-surface-2">
+      <div className={`h-full rounded-full ${color}`} style={{ width: `${max ? (value / max) * 100 : 0}%` }} />
+    </div>
+  );
+}

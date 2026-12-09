@@ -1,8 +1,9 @@
-import { listResultsForUser, saveResult, type NewAnswer, type NewResult } from "@/db/results";
+import { saveResult, type NewAnswer, type NewResult } from "@/db/results";
 import { getCurrentSession } from "@/lib/auth/current";
 import { loadTopicView } from "@/lib/content/load";
 import { credit, scoreTopic } from "@/lib/quiz/scoring";
 import { submitResultsSchema } from "@/lib/quiz/submit";
+import { listMyResults } from "@/lib/results/service";
 
 export async function POST (request: Request) {
     const { user } = await getCurrentSession();
@@ -104,7 +105,7 @@ export async function GET () {
         return Response.json({error: "unauthorized"}, { status: 401 });
     }
 
-    const results = await listResultsForUser(user.id);
+    const results = await listMyResults(user.id);
 
     return Response.json({results})
 }

@@ -8,7 +8,7 @@ export const resultsTable = pgTable("results", {
   userId: uuid("user_id").references(() => usersTable.id, { onDelete: "cascade"}).notNull(),
   topicId: text("topic_id").notNull(),
   contentKey: text("content_key").notNull(),
-  level: smallint().notNull(),
+  level: smallint().$type<TopicResult["level"]>().notNull(),
   levelScores: jsonb("level_scores").$type<TopicResult["levels"]>().notNull(),
   subtopicScores: jsonb("subtopic_scores").$type<TopicResult["subtopics"]>().notNull(),
   completedAt: timestamp("completed_at", {withTimezone: true,}).notNull(),

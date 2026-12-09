@@ -5,7 +5,7 @@ import { Html } from "@/components/Html";
 import { growthList, scoreTopic, type GrowthItem } from "@/lib/quiz/scoring";
 import type { Answers, QuestionView, Resource, TopicView } from "@/lib/quiz/types";
 import { tr } from "@/messages/tr";
-import { Badge, Button, Card } from "./ui";
+import { Badge, Bar, Button, Card } from "./ui";
 import { formatScore } from "@/lib/format";
 import { shareText } from "@/lib/quiz/shareText";
 import { useEffect, useState } from "react";
@@ -106,9 +106,9 @@ export function Results({ topic, answers, onRestart, saveStatus }: { topic: Topi
 
       <section>
         <h2 className="text-lg font-semibold">{t.subtopicsTitle}</h2>
-        <div className="mt-4 space-y-2">
+        <div className="mt-4 divide-y divide-line border-y border-line">
           {result.subtopics.map((s) => (
-            <div key={s.id} className="flex items-center gap-4">
+            <div key={s.id} className="flex items-center gap-4 py-3">
               <span className="w-36 shrink-0 text-sm sm:w-56">{subtopicTitle(s.id)}</span>
               <Bar value={s.earned} max={s.max} tone="accent" />
               <span className="w-24 shrink-0 text-right text-sm text-muted">
@@ -253,15 +253,6 @@ function Resources({ items }: { items: Resource[] }) {
           </li>
         ))}
       </ul>
-    </div>
-  );
-}
-
-function Bar({ value, max, tone }: { value: number; max: number; tone: "good" | "warn" | "accent" }) {
-  const color = tone === "good" ? "bg-good" : tone === "warn" ? "bg-warn" : "bg-accent";
-  return (
-    <div className="h-2 flex-1 overflow-hidden rounded-full bg-surface-2">
-      <div className={`h-full rounded-full ${color}`} style={{ width: `${max ? (value / max) * 100 : 0}%` }} />
     </div>
   );
 }

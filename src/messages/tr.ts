@@ -35,6 +35,12 @@ export const tr = {
     scaleTitle: "Seviyeler",
     scaleNote: "Seviye 4 “güçlü junior” demek; mid-level kenar durumlar sorulmaz.",
   },
+  myResults: {
+    title: "Sonuçlarım",
+    empty: "Henüz ölçüm tamamlamadın.",
+    startLink: "Bir ölçüme başla",
+    backToList: "← Sonuçlarım",
+  },
   quiz: {
     progress: (i: number, n: number) => `Soru ${i} / ${n}`,
     level: (l: number) => `Seviye ${l}`,
