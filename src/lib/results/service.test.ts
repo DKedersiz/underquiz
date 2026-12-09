@@ -13,7 +13,7 @@ vi.mock("@/lib/content/load", () => ({
 
 import { getResultForUser, listResultsForUser } from "@/db/results";
 import { loadTopics } from "@/lib/content/load";
-import { getMyResult, listMyResults } from "./service";
+import { getMyProgress, getMyResult, listMyResults } from "./service";
 
 type TopicsList = Awaited<ReturnType<typeof loadTopics>>;
 type UserResultRow = NonNullable<Awaited<ReturnType<typeof getResultForUser>>>;
@@ -32,6 +32,11 @@ describe("Results Service", () => {
         { id: "inheritance", title: { tr: "Kalıtım", en: "Inheritance" } },
         { id: "polymorphism", title: { tr: "Çok Biçimlilik", en: "Polymorphism" } },
       ],
+    },
+    {
+      id: "sql",
+      title: { tr: "SQL ve İlişkisel Veritabanları", en: "SQL & Relational Databases" },
+      subtopics: [],
     },
   ] as unknown as TopicsList;
 
@@ -164,6 +169,103 @@ describe("Results Service", () => {
       const results = await listMyResults(userId);
 
       expect(results).toEqual([]);
+    });
+  });
+
+  describe("getMyProgress", () => {
+    const dec1 = new Date("2026-12-01T10:00:00Z");
+    const dec3 = new Date("2026-12-03T10:00:00Z");
+    const dec8 = new Date("2026-12-08T10:00:00Z");
+    const dec9 = new Date("2026-12-09T10:00:00Z");
+
+    const id1 = "11111111-1111-4111-8111-111111111111";
+    const id2 = "22222222-2222-4222-8222-222222222222";
+    const id3 = "33333333-3333-4333-8333-333333333333";
+    const id4 = "44444444-4444-4444-8444-444444444444";
+
+    it("sonuç yoksa boş dizi döner", async () => {
+      vi.mocked(listResultsForUser).mockResolvedValue([]);
+
+      const progress = await getMyProgress(userId);
+
+      expect(listResultsForUser).toHaveBeenCalledWith(userId);
+      expect(progress).toEqual([]);
+    });
+
+    it("tek ölçüm olduğunda konu başlığını ekleyip tek nokta ile döner", async () => {
+      const dbRows: UserResultListRow[] = [
+        {
+          id: id1,
+          topicId: "java-oop",
+          level: 1,
+          completedAt: dec1,
+        },
+      ];
+      vi.mocked(listResultsForUser).mockResolvedValue(dbRows);
+
+      const progress = await getMyProgress(userId);
+
+      expect(progress).toEqual([
+        {
+          topicId: "java-oop",
+          topicTitle: "Java Nesne Yönelimli Programlama",
+          points: [{ resultId: id1, level: 1, completedAt: dec1 }],
+        },
+      ]);
+    });
+
+    it("konuları alfabetik sıralar, her konunun noktalarını eskiden yeniye dizer", async () => {
+      // İlk ölçülen konu SQL (1 Ara) ama alfabetik olarak sonda: sort olmazsa SQL önde çıkar.
+      const dbRows: UserResultListRow[] = [
+        { id: id4, topicId: "java-oop", level: 3, completedAt: dec9 },
+        { id: id3, topicId: "sql", level: 3, completedAt: dec8 },
+        { id: id2, topicId: "java-oop", level: 2, completedAt: dec3 },
+        { id: id1, topicId: "sql", level: 1, completedAt: dec1 },
+      ];
+      vi.mocked(listResultsForUser).mockResolvedValue(dbRows);
+
+      const progress = await getMyProgress(userId);
+
+      expect(progress).toEqual([
+        {
+          topicId: "java-oop",
+          topicTitle: "Java Nesne Yönelimli Programlama",
+          points: [
+            { resultId: id2, level: 2, completedAt: dec3 },
+            { resultId: id4, level: 3, completedAt: dec9 },
+          ],
+        },
+        {
+          topicId: "sql",
+          topicTitle: "SQL ve İlişkisel Veritabanları",
+          points: [
+            { resultId: id1, level: 1, completedAt: dec1 },
+            { resultId: id3, level: 3, completedAt: dec8 },
+          ],
+        },
+      ]);
+    });
+
+    it("topicIndex içinde bulunmayan konu için topicTitle olarak topicId döner", async () => {
+      const dbRows: UserResultListRow[] = [
+        {
+          id: id1,
+          topicId: "silinmis-konu",
+          level: 2,
+          completedAt: dec1,
+        },
+      ];
+      vi.mocked(listResultsForUser).mockResolvedValue(dbRows);
+
+      const progress = await getMyProgress(userId);
+
+      expect(progress).toEqual([
+        {
+          topicId: "silinmis-konu",
+          topicTitle: "silinmis-konu",
+          points: [{ resultId: id1, level: 2, completedAt: dec1 }],
+        },
+      ]);
     });
   });
 });

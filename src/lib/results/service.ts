@@ -10,10 +10,36 @@ export type ResultDetail = ResultListItem & {
     levels: TopicResult["levels"];
     subtopics: { id: string; title: string; earned: number; max: number }[];
 }
+export type ProgressPoint = { resultId: string; level: TopicResult["level"]; completedAt: Date};
+export type TopicProgress = { topicId: string; topicTitle: string; points: ProgressPoint[]}
 
 async function topicIndex(): Promise<Map<string, Topic>> {
     const topics = await loadTopics();
     return new Map(topics.map((t) : [string, Topic] => [t.id, t]));
+}
+
+export async function getMyProgress (userId: string): Promise<TopicProgress[]>  {
+    const results = await listResultsForUser(userId);
+    const oldestFirst = results.toReversed();
+    const byTopic = new Map<string, ProgressPoint[]>();
+
+    for (const r of oldestFirst) {
+        let points = byTopic.get(r.topicId);
+
+        if (!points) {
+            points = [];
+            byTopic.set(r.topicId, points);
+        }
+        points.push({resultId: r.id, level: r.level, completedAt: r.completedAt});
+    }
+    
+    const index = await topicIndex();
+
+    return [...byTopic].map(([topicId, points]) => ({
+        topicId,
+        topicTitle: index.get(topicId)?.title.tr ?? topicId,
+        points,
+    })).sort((a,b) => a.topicTitle.localeCompare(b.topicTitle, "tr"));
 }
 
 export async function getMyResult (id: string, userId: string): Promise<ResultDetail | null> {
