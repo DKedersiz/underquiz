@@ -79,3 +79,14 @@ export async function listMyResults (userId: string): Promise<ResultListItem[]> 
         completedAt: r.completedAt,
     }));
 }
+
+export function pickTopic (progress: TopicProgress[], topic: string | string[] | undefined): TopicProgress | null {
+
+    if (topic === undefined) {
+        return progress[0];
+    }
+
+    const found = progress.find((t) => t.topicId === topic);
+
+    return found ?? null;
+}

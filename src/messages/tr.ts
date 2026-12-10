@@ -41,6 +41,9 @@ export const tr = {
     startLink: "Bir ölçüme başla",
     backToList: "← Sonuçlarım",
   },
+  myProgress: {
+    title: "Gelişimim",
+  },
   quiz: {
     progress: (i: number, n: number) => `Soru ${i} / ${n}`,
     level: (l: number) => `Seviye ${l}`,

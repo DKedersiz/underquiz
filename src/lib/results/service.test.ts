@@ -13,7 +13,7 @@ vi.mock("@/lib/content/load", () => ({
 
 import { getResultForUser, listResultsForUser } from "@/db/results";
 import { loadTopics } from "@/lib/content/load";
-import { getMyProgress, getMyResult, listMyResults } from "./service";
+import { getMyProgress, getMyResult, listMyResults, pickTopic, type TopicProgress } from "./service";
 
 type TopicsList = Awaited<ReturnType<typeof loadTopics>>;
 type UserResultRow = NonNullable<Awaited<ReturnType<typeof getResultForUser>>>;
@@ -266,6 +266,28 @@ describe("Results Service", () => {
           points: [{ resultId: id1, level: 2, completedAt: dec1 }],
         },
       ]);
+    });
+  });
+
+  describe("pickTopic", () => {
+    const java: TopicProgress = { topicId: "java-oop", topicTitle: "Java", points: [] };
+    const sql: TopicProgress = { topicId: "sql", topicTitle: "SQL", points: [] };
+
+    it("konu yazılmamışsa listenin ilk konusunu seçer", () => {
+      expect(pickTopic([java, sql], undefined)).toBe(java);
+      expect(pickTopic([sql], undefined)).toBe(sql);
+    });
+
+    it("yazılan konuyu seçer", () => {
+      expect(pickTopic([java, sql], "sql")).toBe(sql);
+    });
+
+    it("listede olmayan konuda null döner", () => {
+      expect(pickTopic([java, sql], "abc")).toBeNull();
+    });
+
+    it("adreste birden çok konu varsa null döner", () => {
+      expect(pickTopic([java, sql], ["java-oop", "sql"])).toBeNull();
     });
   });
 });
