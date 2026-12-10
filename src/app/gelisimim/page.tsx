@@ -1,9 +1,10 @@
 import { getCurrentSession } from "@/lib/auth/current";
-import { getMyProgress, pickTopic } from "@/lib/results/service";
+import { getMyProgress, pickTopic, getMyMisconceptions } from "@/lib/results/service";
 import { notFound, redirect } from "next/navigation";
 import Link from "next/link";
 import { tr } from "@/messages/tr";
 import { LevelChart } from "@/components/LevelChart";
+import { Html } from "@/components/Html";
 
 export default async function ProgressPage ({searchParams}: PageProps<"/gelisimim">) {
     const { konu } = await searchParams;
@@ -36,6 +37,7 @@ export default async function ProgressPage ({searchParams}: PageProps<"/gelisimi
     }
 
     const last = topic.points[topic.points.length - 1];
+    const misconceptions = await getMyMisconceptions(user.id, topic);
 
     return (
         <section>
@@ -63,6 +65,21 @@ export default async function ProgressPage ({searchParams}: PageProps<"/gelisimi
                 <p className="mt-6 text-muted">Bir ölçüm daha yaparsan değişimi burada görürsün.</p>
             ) : (
                 <LevelChart title={topic.topicTitle} points={topic.points} />
+            )}
+
+            {misconceptions.length > 0 && (
+                <>
+                    <h2 className="mt-10 text-lg font-semibold">{tr.myProgress.misconceptionsTitle}</h2>
+                    <p className="mt-1 text-sm text-muted">{tr.myProgress.misconceptionsNote}</p>
+                    <ul className="mt-4 grid gap-3">
+                        {misconceptions.map((m) => (
+                            <li key={m.questionId} className="flex items-start justify-between gap-4 rounded-xl border border-line bg-surface p-5">
+                                <Html html={m.html} inline />
+                                <span className="shrink-0 text-sm text-muted">{tr.myProgress.times(m.count)}</span>
+                            </li>
+                        ))}
+                    </ul>
+                </>
             )}
         </section>
     );

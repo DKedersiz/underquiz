@@ -43,6 +43,9 @@ export const tr = {
   },
   myProgress: {
     title: "Gelişimim",
+    misconceptionsTitle: "Yanılgıların",
+    misconceptionsNote: "Son ölçümünde seçtiğin yanlış şıkların gösterdiği yanılgılar.",
+    times: (n: number) => `${n} kez`,
   },
   quiz: {
     progress: (i: number, n: number) => `Soru ${i} / ${n}`,
