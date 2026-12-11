@@ -12,6 +12,7 @@
     "db:seed": "tsx scripts/seed.ts"
   },
   "dependencies": {
+    "@sentry/nextjs": "^11.26.0",
     "@vercel/analytics": "^2.0.1",
     "drizzle-orm": "1.0.0-rc.5",
     "marked": "^18.0.14",

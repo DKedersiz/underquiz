@@ -1,3 +1,4 @@
+import * as Sentry from "@sentry/nextjs";
 import { cookies } from "next/headers";
 import { type SessionValidationResult, validateSessionToken } from "@/lib/auth/session";
 
@@ -8,5 +9,9 @@ export async function getCurrentSession(): Promise<SessionValidationResult> {
   if (!token) {
     return { session: null, user: null };
   }
-  return validateSessionToken(token);
+  const result = await validateSessionToken(token);
+  if (result.user) {
+    Sentry.setUser({ id: result.user.id });
+  }
+  return result;
 }

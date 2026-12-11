@@ -1,6 +1,5 @@
-import { getResultForUser } from "@/db/results";
 import { getCurrentSession } from "@/lib/auth/current";
-import { z } from "zod";
+import { getMyResult } from "@/lib/results/service";
 
 export async function GET(_request: Request, ctx: RouteContext<"/api/results/[id]">) {
     const { user } = await getCurrentSession();
@@ -10,13 +9,7 @@ export async function GET(_request: Request, ctx: RouteContext<"/api/results/[id
     }
 
     const { id } = await ctx.params;
-    const parsed = z.uuid().safeParse(id);
-
-    if (!parsed.success) {
-        return Response.json({error: "result_not_found"}, {status: 404});
-    }
-
-    const userResult = await getResultForUser(parsed.data, user.id);
+    const userResult = await getMyResult(id, user.id);
 
     if (!userResult) {
         return Response.json({error: "result_not_found"}, { status: 404});

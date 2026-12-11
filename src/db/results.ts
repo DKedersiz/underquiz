@@ -1,6 +1,6 @@
 import { getDb } from ".";
 import { answersTable, resultsTable } from "./schema";
-import { and, desc, eq } from "drizzle-orm";
+import { and, desc, eq, ne } from "drizzle-orm";
 
 export type NewResult = Omit<typeof resultsTable.$inferInsert, "userId">;
 export type NewAnswer = Omit<typeof answersTable.$inferInsert, "resultId">;
@@ -68,4 +68,21 @@ export async function getResultForUser (id: string, userId: string) {
         .where(eq(answersTable.resultId, row.id));
     
     return {...row, answers};
+}
+
+export async function listWrongOptions(userId: string, topicId: string) {
+  return getDb().select({
+      resultId: answersTable.resultId,
+      questionId: answersTable.questionId,
+      optionId: answersTable.optionId,
+    })
+    .from(answersTable)
+    .innerJoin(resultsTable, eq(answersTable.resultId, resultsTable.id))
+    .where(and(
+      eq(resultsTable.userId, userId),
+      eq(resultsTable.topicId, topicId),                                  // bu konunun ölçümleri
+      eq(answersTable.credit,0),                                  // yanlış cevaplar
+      eq(answersTable.questionType, "mc"),                                  // yalnız çoktan seçmeli
+      ne(answersTable.optionId, "unsure"),
+    ));
 }
