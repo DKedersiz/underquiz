@@ -9,6 +9,9 @@ For EVERY rubric item and EVERY misconception listed, return one verdict:
 - Misconception: hit = true if the answer contains that mistaken belief.
 - When an item asks for a justification, hit = true only if the answer gives a reason and the reason is correct.
   The answer does not have to pick the same option as the rubric. A bare verdict ("this is the cleanest") is not a reason.
+- Credit only what the answer itself claims. A sentence the answer quotes, attributes to someone else
+  ("a colleague told me ...") or then rejects is not the answer's idea: if the answer says "X is wrong", X is not a hit.
+  Judge the answer's final position, not the words it contains.
 - reason: one short sentence explaining the verdict.
 - quote: when hit = true, copy the shortest exact span from the answer that supports it, character for character.
   Do not paraphrase, translate or fix typos in the quote. Omit quote when hit = false.

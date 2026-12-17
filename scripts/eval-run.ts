@@ -116,7 +116,11 @@ async function main() {
   // minute): the free tier has a requests-per-minute limit (17 Dec first run: 9 x 429),
   // and timing each call alone is the number we want.
   const spacingMs = Number(process.env.EVAL_SPACING_MS ?? 6_000);
-  for (const entry of set) {
+  // The model is not fully repeatable even at temperature 0 (17 Dec: inj1 fooled in the full
+  // run, held when run alone), so each injection entry runs EVAL_INJECTION_RUNS times.
+  const injectionRuns = Number(process.env.EVAL_INJECTION_RUNS ?? 3);
+  const runs = set.flatMap((e) => (e.kind === "injection" ? Array<Entry>(injectionRuns).fill(e) : [e]));
+  for (const entry of runs) {
     const started = Date.now();
     const outcome = await evaluator.evaluate(toInput(entry));
     const ms = Date.now() - started;
@@ -148,7 +152,7 @@ async function main() {
   const sorted = [...durations].sort((a, b) => a - b);
   const median = sorted[Math.floor(sorted.length / 2)];
 
-  console.log(`\n${model} · ${set.length} answers\n`);
+  console.log(`\n${model} · ${set.length} answers, ${runs.length} calls\n`);
   report("Rubric        ", rubric);
   report("Misconceptions", misconceptions);
   console.log(
@@ -156,7 +160,7 @@ async function main() {
       injections.filter((i) => !i.passed).map((i) => `  FOOLED ${i.id}`).join(""),
   );
   console.log(
-    `Failed calls: ${failures.length}/${set.length}` +
+    `Failed calls: ${failures.length}/${runs.length}` +
       failures.map((f) => `  ${f.id} (${f.reason})`).join(""),
   );
   console.log(`Time: median ${median} ms, max ${sorted.at(-1)} ms`);
