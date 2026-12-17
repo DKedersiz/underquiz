@@ -1,3 +1,4 @@
+import { setTimeout as sleep } from "node:timers/promises";
 import { GoogleGenAI } from "@google/genai";
 import { normalizeResult } from "./normalize";
 import { buildPrompt, buildResponseSchema, SYSTEM_INSTRUCTION } from "./prompt";
@@ -11,6 +12,7 @@ export class GeminiEvaluator implements Evaluator {
     apiKey: string,
     private readonly model: string,
     private readonly timeoutMs = 15_000,
+    private readonly retryDelayMs = 1_000,
   ) {
     this.client = new GoogleGenAI({ apiKey });
   }
@@ -41,33 +43,52 @@ export class GeminiEvaluator implements Evaluator {
     return parsed.success ? parsed.data : null;
   }
 
-async evaluate(input: EvaluationInput): Promise<EvaluationOutcome> {
-  const signal = AbortSignal.timeout(this.timeoutMs);
+  // Retry rules (#20, 17 Dec run: 7 of the first 11 calls got 503):
+  // - invalid output: one more call (inside attempt).
+  // - 503 "high demand": transient, grading is idempotent and 503 fails fast (~1 s), so one
+  //   more try after a short jittered wait, inside the same 15 s budget.
+  // - 429: we are over our own quota; retrying adds load and fails again. Straight to fallback.
+  async evaluate(input: EvaluationInput): Promise<EvaluationOutcome> {
+    const signal = AbortSignal.timeout(this.timeoutMs);
 
-  try {
+    try {
+      return await this.attempt(input, signal);
+    } catch (err) {
+      if (signal.aborted || statusOf(err) !== 503) return failure(err, signal);
+      console.error(JSON.stringify({ event: "evaluation.provider_retry", status: 503 }));
+    }
+
+    try {
+      // Jitter spreads retries so many users hit by the same 503 do not come back at once.
+      await sleep(this.retryDelayMs * (1 + Math.random() / 2), undefined, { signal });
+      return await this.attempt(input, signal);
+    } catch (err) {
+      return failure(err, signal);
+    }
+  }
+
+  // One graded result: a call, plus one more if the output is invalid.
+  private async attempt(input: EvaluationInput, signal: AbortSignal): Promise<EvaluationOutcome> {
     let rawResult = await this.callOnce(input, signal);
-
     if (rawResult === null) {
       rawResult = await this.callOnce(input, signal);
     }
-
     if (rawResult === null) {
       return { ok: false, reason: "invalid_output" };
     }
-
-    return {
-      ok: true,
-      result: normalizeResult(rawResult, input),
-    };
-  } catch (err) {
-    if (signal.aborted) {
-      return { ok: false, reason: "timeout" };
-    }
-
-    const { status, code } = (err ?? {}) as { status?: number; code?: string | number };
-    console.error(JSON.stringify({ event: "evaluation.provider_error", status, code }));
-
-    return { ok: false, reason: "provider_error" };
+    return { ok: true, result: normalizeResult(rawResult, input) };
   }
 }
+
+function statusOf(err: unknown): number | undefined {
+  return ((err ?? {}) as { status?: number }).status;
+}
+
+function failure(err: unknown, signal: AbortSignal): EvaluationOutcome {
+  if (signal.aborted) {
+    return { ok: false, reason: "timeout" };
+  }
+  const { status, code } = (err ?? {}) as { status?: number; code?: string | number };
+  console.error(JSON.stringify({ event: "evaluation.provider_error", status, code }));
+  return { ok: false, reason: "provider_error" };
 }

@@ -18,7 +18,7 @@ type GenerateContent = (params: { config?: { abortSignal?: AbortSignal } }) => P
 
 // Replaces the SDK call on one evaluator; nothing leaves the machine.
 function evaluatorWith(impl: GenerateContent, timeoutMs = 1_000) {
-  const evaluator = new GeminiEvaluator("test-key", "test-model", timeoutMs);
+  const evaluator = new GeminiEvaluator("test-key", "test-model", timeoutMs, 0);
   const models = (evaluator as unknown as { client: { models: { generateContent: GenerateContent } } }).client.models;
   const call = vi.spyOn(models, "generateContent").mockImplementation(impl);
   return { evaluator, call };
@@ -55,15 +55,38 @@ describe("GeminiEvaluator.evaluate", () => {
     expect(call).toHaveBeenCalledTimes(2);
   });
 
-  it("does not retry a provider error and logs only the status", async () => {
+  it("does not retry a 429 and logs only the status", async () => {
     const log = vi.spyOn(console, "error").mockImplementation(() => {});
     const { evaluator, call } = evaluatorWith(async () => {
-      throw Object.assign(new Error("high demand"), { status: 503 });
+      throw Object.assign(new Error("quota exceeded"), { status: 429 });
     });
 
     expect(await evaluator.evaluate(input)).toEqual({ ok: false, reason: "provider_error" });
     expect(call).toHaveBeenCalledOnce();
     expect(String(log.mock.calls[0][0])).not.toContain(input.answer);
+  });
+
+  it("retries a 503 once and returns the result", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const { evaluator, call } = evaluatorWith(
+      vi
+        .fn<GenerateContent>()
+        .mockRejectedValueOnce(Object.assign(new Error("high demand"), { status: 503 }))
+        .mockResolvedValueOnce({ text: validJson }),
+    );
+
+    expect((await evaluator.evaluate(input)).ok).toBe(true);
+    expect(call).toHaveBeenCalledTimes(2);
+  });
+
+  it("gives up with provider_error after two 503s", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const { evaluator, call } = evaluatorWith(async () => {
+      throw Object.assign(new Error("high demand"), { status: 503 });
+    });
+
+    expect(await evaluator.evaluate(input)).toEqual({ ok: false, reason: "provider_error" });
+    expect(call).toHaveBeenCalledTimes(2);
   });
 
   it("reports a timeout when the provider is slower than the budget", async () => {
