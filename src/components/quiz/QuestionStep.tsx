@@ -64,6 +64,7 @@ export function QuestionStep({ question: q, subtopicTitle, optionOrder, answer, 
             <span>{q.answerHint ? t.hint[q.answerHint] : ""}</span>
             <span>{t.chars(text.length, MAX_OPEN_CHARS)}</span>
           </div>
+          <p className="mt-3 text-sm text-muted">{t.privacy}</p>
         </div>
       )}
 

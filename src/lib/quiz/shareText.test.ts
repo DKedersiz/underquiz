@@ -11,7 +11,7 @@ const titles: Record<string, string> = {
 
 const input: ShareTextInput = {
     title: "JPA & Transaction",
-    hasOpen: true,
+    grading: "self",
     subtopicTitle: (id) => titles[id],
     result: {
         level: 3,
@@ -60,7 +60,7 @@ underquiz.dogukankedersiz.dev`);
     })
 
     it("hides the self-assessment line when there are no open questions", () => {
-        const text = shareText({...input, hasOpen: false});
+        const text = shareText({...input, grading: undefined});
         expect(text).not.toContain("Açık uçlu sorular öz değerlendirmeyle puanlandı.");
         expect(text).toContain("Seviye 3 · İçini biliyor\n\nSeviye 1");
     })

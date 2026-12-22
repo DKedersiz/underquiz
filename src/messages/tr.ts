@@ -20,7 +20,7 @@ export const tr = {
     lead:
       "Mülakatlar çoğunlukla projenden ilerler: “@Transactional koymuşsun, içeride hata olursa ne olur?” " +
       "Bu ölçüm, Spring ve JPA’da hangi seviyede olduğunu ve neyi çalışman gerektiğini gerçek senaryolu sorularla gösterir.",
-    facts: ["Üyelik yok", "Cevapların yalnız tarayıcında kalır", "Sonuçta gelişim listesi ve kaynaklar"],
+    facts: ["Üyelik zorunlu değil", "Giriş yapmazsan cevapların tarayıcında kalır", "Sonuçta gelişim listesi ve kaynaklar"],
     topicsTitle: "Bir konu seç",
     questionCount: (n: number, open: number) => `${n} soru · ${open} açık uçlu`,
     minutes: (m: number) => `~${m} dk`,
@@ -29,7 +29,7 @@ export const tr = {
     howTitle: "Nasıl çalışır?",
     steps: [
       { title: "Cevapla", body: "Sorular seviye 1’den 4’e doğru ilerler. Bilmiyorsan “Emin değilim” de; tahmin sonucu bozar." },
-      { title: "Kendini değerlendir", body: "Açık uçlu cevabını yazdıktan sonra aranan noktaları görürsün ve cevabında hangilerinin olduğunu işaretlersin." },
+      { title: "Değerlendirmeyi gör", body: "Giriş yaptıysan açık uçlu cevabını yapay zekâ aranan noktalara göre değerlendirir. Yapmadıysan noktaları görür ve kendin işaretlersin." },
       { title: "Sonucunu gör", body: "Konu seviyen, alt konu dağılımın ve seçtiğin yanlış cevabın hangi yanılgıyı gösterdiği, kaynaklarıyla." },
     ],
     scaleTitle: "Seviyeler",
@@ -62,13 +62,24 @@ export const tr = {
     openPlaceholder: "Cevabını kendi cümlelerinle yaz. Kod yazman gerekmiyorsa anlatman yeterli.",
     hint: { short: "Kısa bir cevap yeterli.", medium: "Birkaç paragraf yeterli." },
     chars: (n: number, max: number) => `${n} / ${max}`,
+    privacy: "Giriş yaptıysan bu cevap değerlendirme için dış servise (Google Gemini) gönderilir. Kişisel bilgi yazma.",
     noFeedbackYet: "Doğru cevaplar ve açıklamalar sonunda gösterilir.",
   },
   review: {
-    title: "Açık uçlu cevaplarını değerlendir",
-    lead:
-      "Bu sürümde açık uçlu cevapları yapay zekâ değil sen değerlendiriyorsun. Cevabını oku ve aşağıdaki noktalardan " +
-      "hangilerinin cevabında gerçekten olduğunu işaretle. Dürüst işaretlersen sonuç da doğru olur.",
+    title: "Açık uçlu cevapların",
+    selfLead:
+      "Cevabını oku ve aşağıdaki noktalardan hangilerinin cevabında gerçekten olduğunu işaretle. " +
+      "Dürüst işaretlersen sonuç da doğru olur.",
+    signedOut: "Giriş yaparsan açık uçlu cevaplarını yapay zekâ değerlendirir. Şimdilik noktaları sen işaretle.",
+    unavailable: "Otomatik değerlendirme şu an yapılamadı, noktaları kendin işaretle.",
+    grading: "Cevabın değerlendiriliyor. Birkaç saniye sürebilir.",
+    gradedLead: "Cevabını yapay zekâ aranan noktalara göre değerlendirdi. Yanılabilir; örnek cevapla karşılaştır.",
+    verdicts: "Aranan noktalar",
+    met: "Cevabında var",
+    notMet: "Cevabında yok",
+    misconceptions: "Cevabında görünen yanılgılar",
+    notGraded: "Bu nokta değerlendirilemedi.",
+    quoteNotFound: "Bu nokta için cevabında açık bir dayanak bulunamadı.",
     progress: (i: number, n: number) => `${i} / ${n}`,
     yourAnswer: "Senin cevabın",
     checklist: "Cevabımda bu nokta var",
@@ -86,7 +97,11 @@ export const tr = {
     shareTitle: (topic: string) => `${topic} sonucu`,
     yourLevel: "Seviyen",
     belowOne: "Seviye 1’in sorularında yeterli doğru yok. Aşağıdaki listeden başlamak en hızlı yol.",
-    selfAssessed: "Açık uçlu sorular senin öz değerlendirmene göre puanlandı.",
+    openGrading: {
+      llm: "Açık uçlu soruları yapay zekâ değerlendirdi.",
+      self: "Açık uçlu sorular senin öz değerlendirmene göre puanlandı.",
+      mixed: "Açık uçlu soruların bir kısmını yapay zekâ, bir kısmını sen değerlendirdin.",
+    },
     ladderTitle: "Seviye seviye",
     passedLevel: "geçti",
     failedLevel: "geçmedi",
@@ -114,7 +129,11 @@ export const tr = {
     saving: "Sonuç kaydediliyor.",
     failed: "Sonuç kaydedilirken bir hatayla karşılaşıldı.",
     unauthorized: "Bu sonuç kaydedilemedi, sonraki sonuçların kaydedilebilmesi için lütfen giriş yapılmış halde çöz.",
-    shareSelfAssessed: "Açık uçlu sorular öz değerlendirmeyle puanlandı.",
+    shareOpenGrading: {
+      llm: "Açık uçlu soruları yapay zekâ değerlendirdi.",
+      self: "Açık uçlu sorular öz değerlendirmeyle puanlandı.",
+      mixed: "Açık uçlu soruların bir kısmı yapay zekâyla, bir kısmı öz değerlendirmeyle puanlandı.",
+    },
   },
   notFound: {
     title: "Bu sayfa burada değil",

@@ -2,6 +2,8 @@
 
 import Link from "next/link";
 import { Html } from "@/components/Html";
+import type { EvaluationResult } from "@/lib/evaluation/types";
+import { openGrading } from "@/lib/quiz/evaluate";
 import { growthList, scoreTopic, type GrowthItem } from "@/lib/quiz/scoring";
 import type { Answers, QuestionView, Resource, TopicView } from "@/lib/quiz/types";
 import { tr } from "@/messages/tr";
@@ -11,13 +13,21 @@ import { shareText } from "@/lib/quiz/shareText";
 import { useEffect, useState } from "react";
 import type { SaveStatus } from "./state";
 
-export function Results({ topic, answers, onRestart, saveStatus }: { topic: TopicView; answers: Answers; onRestart: () => void; saveStatus?: SaveStatus}) {
+type ResultsProps = {
+  topic: TopicView;
+  answers: Answers;
+  evaluations?: Record<string, EvaluationResult>;
+  onRestart: () => void;
+  saveStatus?: SaveStatus;
+};
+
+export function Results({ topic, answers, evaluations, onRestart, saveStatus }: ResultsProps) {
   const t = tr.results;
   const result = scoreTopic(topic.questions, answers, topic.subtopics.map((s) => s.id));
   const growth = growthList(topic.questions, answers);
   const gapIds = new Set(growth.map((g) => g.question.id));
   const correct = topic.questions.filter((q) => !gapIds.has(q.id));
-  const hasOpen = topic.questions.some((q) => q.type === "open" && answers[q.id]?.type === "open");
+  const grading = openGrading(answers, evaluations);
   const subtopicTitle = (id: string) => topic.subtopics.find((s) => s.id === id)?.title ?? id;
   const [copyState, setCopyState] = useState<"idle" | "copied" | "failed">("idle");
 
@@ -29,7 +39,7 @@ export function Results({ topic, answers, onRestart, saveStatus }: { topic: Topi
 
   async function copy() {
     try {
-      await navigator.clipboard.writeText(shareText({ title: topic.title, result, subtopicTitle, hasOpen }));
+      await navigator.clipboard.writeText(shareText({ title: topic.title, result, subtopicTitle, grading }));
       setCopyState("copied");
     } catch {
       setCopyState("failed");
@@ -75,7 +85,7 @@ export function Results({ topic, answers, onRestart, saveStatus }: { topic: Topi
           <p className="mt-3 max-w-xl leading-relaxed text-muted">
             {result.level > 0 ? topic.levels[result.level as 1 | 2 | 3 | 4] : t.belowOne}
           </p>
-          {hasOpen && <p className="mt-3 text-sm text-muted">{t.selfAssessed}</p>}
+          {grading && <p className="mt-3 text-sm text-muted">{t.openGrading[grading]}</p>}
         </Card>
         <Button onClick={copy} variant="ghost" aria-live="polite">
           {copyLabel}
