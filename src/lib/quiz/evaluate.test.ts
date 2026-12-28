@@ -23,6 +23,11 @@ describe("requestEvaluation", () => {
     expect(await requestEvaluation(request, signal())).toEqual({ kind: "signedOut" });
   });
 
+  it("tells a user over the limit apart from an outage", async () => {
+    reply(429);
+    expect(await requestEvaluation(request, signal())).toEqual({ kind: "rateLimited" });
+  });
+
   it.each([400, 409, 500, 503])("falls back on %i", async (status) => {
     reply(status);
     expect(await requestEvaluation(request, signal())).toEqual({ kind: "unavailable" });

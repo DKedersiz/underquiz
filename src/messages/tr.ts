@@ -71,6 +71,7 @@ export const tr = {
       "Cevabını oku ve aşağıdaki noktalardan hangilerinin cevabında gerçekten olduğunu işaretle. " +
       "Dürüst işaretlersen sonuç da doğru olur.",
     signedOut: "Giriş yaparsan açık uçlu cevaplarını yapay zekâ değerlendirir. Şimdilik noktaları sen işaretle.",
+    rateLimited: "Otomatik değerlendirme hakkın şimdilik doldu, her 10 dakikada bir yenisi gelir. Bu noktaları kendin işaretle.",
     unavailable: "Otomatik değerlendirme şu an yapılamadı, noktaları kendin işaretle.",
     grading: "Cevabın değerlendiriliyor. Birkaç saniye sürebilir.",
     gradedLead: "Cevabını yapay zekâ aranan noktalara göre değerlendirdi. Yanılabilir; örnek cevapla karşılaştır.",

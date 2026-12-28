@@ -7,6 +7,7 @@ export type EvaluationRequest = { topicId: string; contentKey: string; questionI
 export type EvaluationReply =
   | { kind: "graded"; result: EvaluationResult }
   | { kind: "signedOut" }
+  | { kind: "rateLimited" }
   | { kind: "unavailable" };
 
 // The server gives up on the model after 15 s; this only covers a connection that hangs.
@@ -21,6 +22,7 @@ export async function requestEvaluation(body: EvaluationRequest, signal: AbortSi
       signal: AbortSignal.any([signal, AbortSignal.timeout(CLIENT_TIMEOUT_MS)]),
     });
     if (response.status === 401) return { kind: "signedOut" };
+    if (response.status === 429) return { kind: "rateLimited" };
     if (!response.ok) return { kind: "unavailable" };
     return { kind: "graded", result: await response.json() };
   } catch {

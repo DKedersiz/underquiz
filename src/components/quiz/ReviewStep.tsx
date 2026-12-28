@@ -24,8 +24,8 @@ type Props = {
   onNext: () => void;
 };
 
-// "grading": waiting for the LLM. The other two are why the user marks the points instead.
-type Mode = "grading" | "signedOut" | "unavailable";
+// "grading": waiting for the LLM. The others are why the user marks the points instead.
+type Mode = "grading" | "signedOut" | "rateLimited" | "unavailable";
 
 export function ReviewStep(props: Props) {
   const { topicId, contentKey, question: q, position, text, met, evaluation, saved, isLast, onSave, onNext } = props;

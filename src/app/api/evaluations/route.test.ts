@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { getCurrentSession } from "@/lib/auth/current";
 import { loadTopicView } from "@/lib/content/load";
 import { createEvaluator } from "@/lib/evaluation/evaluator";
+import { rateLimit } from "@/lib/evaluation/rate-limit";
 import type { EvaluationOutcome } from "@/lib/evaluation/types";
 import { POST } from "./route";
 
@@ -9,6 +10,8 @@ vi.mock("server-only", () => ({}));
 vi.mock("@/lib/auth/current", () => ({ getCurrentSession: vi.fn() }));
 // No test may reach Google: the route gets this fake instead of GeminiEvaluator.
 vi.mock("@/lib/evaluation/evaluator", () => ({ createEvaluator: vi.fn() }));
+// No test may reach Redis either. Like the real one, the fake returns a Promise.
+vi.mock("@/lib/evaluation/rate-limit", () => ({ rateLimit: vi.fn() }));
 
 const OPEN_ID = "spring-core.proxy-aop.self-invocation";
 const evaluate = vi.fn();
@@ -46,6 +49,7 @@ describe("POST /api/evaluations", () => {
     signIn({ id: "user-1" });
     evaluate.mockReset().mockResolvedValue(graded);
     vi.mocked(createEvaluator).mockReturnValue({ evaluate });
+    vi.mocked(rateLimit).mockReset().mockResolvedValue("allowed");
   });
 
   it("rejects a request without a session", async () => {
@@ -90,6 +94,32 @@ describe("POST /api/evaluations", () => {
     await send({ ...(await validBody()), contentKey: "old" });
     await send({ ...(await validBody()), questionId: "nope" });
     expect(evaluate).not.toHaveBeenCalled();
+  });
+
+  it("answers 429 without calling the evaluator when the user is over the limit", async () => {
+    vi.mocked(rateLimit).mockResolvedValue("limited");
+    expect(await send(await validBody())).toEqual({ status: 429, body: { error: "rate_limited" } });
+    expect(evaluate).not.toHaveBeenCalled();
+  });
+
+  // Without a working limit every call is unprotected spending, so we do not make it.
+  it("answers 503 without calling the evaluator when the limit cannot be checked", async () => {
+    vi.mocked(rateLimit).mockResolvedValue("unavailable");
+    expect(await send(await validBody())).toEqual({ status: 503, body: { error: "evaluation_unavailable" } });
+    expect(evaluate).not.toHaveBeenCalled();
+  });
+
+  it("counts the request against the signed-in user", async () => {
+    await send(await validBody());
+    expect(rateLimit).toHaveBeenCalledExactlyOnceWith("user-1");
+  });
+
+  // The limit guards the paid call, so a request that never gets there must not cost a token.
+  it("does not spend a token on a rejected request", async () => {
+    await send({ ...(await validBody()), answer: "   " });
+    await send({ ...(await validBody()), contentKey: "old" });
+    await send({ ...(await validBody()), questionId: "nope" });
+    expect(rateLimit).not.toHaveBeenCalled();
   });
 
   it("grades an open answer and returns the verdicts", async () => {

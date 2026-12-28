@@ -2,6 +2,7 @@ import { getCurrentSession } from "@/lib/auth/current";
 import { loadQuestions, loadTopicView } from "@/lib/content/load";
 import { createEvaluator } from "@/lib/evaluation/evaluator";
 import { toEvaluationInput } from "@/lib/evaluation/input";
+import { rateLimit } from "@/lib/evaluation/rate-limit";
 import { evaluateAnswerSchema } from "@/lib/quiz/submit";
 
 export async function POST (request: Request) {
@@ -51,6 +52,14 @@ export async function POST (request: Request) {
         
         if (!rawQuestion || rawQuestion.type !== "open") {
             throw new Error(`Raw question ${questionId} is missing or not open`);
+        }
+
+        const rateLimitStatus = await rateLimit(user.id);
+
+        if (rateLimitStatus === "limited") {
+            return Response.json({ error: "rate_limited"}, { status: 429 });
+        } else if (rateLimitStatus === "unavailable") {
+            return Response.json({ error: "evaluation_unavailable"}, { status: 503 });
         }
 
         const input = toEvaluationInput(rawQuestion, parsed.data.answer);
