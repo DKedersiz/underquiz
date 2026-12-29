@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { getCurrentSession } from "@/lib/auth/current";
 import { loadTopicView } from "@/lib/content/load";
+import { reserveBudget, settleBudget } from "@/lib/evaluation/budget";
 import { createEvaluator } from "@/lib/evaluation/evaluator";
 import { rateLimit } from "@/lib/evaluation/rate-limit";
 import type { EvaluationOutcome } from "@/lib/evaluation/types";
@@ -12,12 +13,15 @@ vi.mock("@/lib/auth/current", () => ({ getCurrentSession: vi.fn() }));
 vi.mock("@/lib/evaluation/evaluator", () => ({ createEvaluator: vi.fn() }));
 // No test may reach Redis either. Like the real one, the fake returns a Promise.
 vi.mock("@/lib/evaluation/rate-limit", () => ({ rateLimit: vi.fn() }));
+vi.mock("@/lib/evaluation/budget", () => ({ reserveBudget: vi.fn(), settleBudget: vi.fn() }));
 
 const OPEN_ID = "spring-core.proxy-aop.self-invocation";
+const BUDGET_KEY = "evaluation:budget:2026-12-29";
 const evaluate = vi.fn();
 const graded = {
   ok: true,
   result: { rubric: [{ id: "r1", hit: true, reason: "says it does not start", quote: "girmez" }], misconceptions: [] },
+  cost: 1_800,
 } satisfies EvaluationOutcome;
 
 async function validBody() {
@@ -50,6 +54,8 @@ describe("POST /api/evaluations", () => {
     evaluate.mockReset().mockResolvedValue(graded);
     vi.mocked(createEvaluator).mockReturnValue({ evaluate });
     vi.mocked(rateLimit).mockReset().mockResolvedValue("allowed");
+    vi.mocked(reserveBudget).mockReset().mockResolvedValue({ status: "reserved", key: BUDGET_KEY });
+    vi.mocked(settleBudget).mockReset().mockResolvedValue();
   });
 
   it("rejects a request without a session", async () => {
@@ -122,13 +128,45 @@ describe("POST /api/evaluations", () => {
     expect(rateLimit).not.toHaveBeenCalled();
   });
 
+  it.each(["exhausted", "unavailable"] as const)("answers 503 without calling the evaluator when the budget is %s", async (status) => {
+    vi.mocked(reserveBudget).mockResolvedValue({ status });
+    expect(await send(await validBody())).toEqual({ status: 503, body: { error: "evaluation_unavailable" } });
+    expect(evaluate).not.toHaveBeenCalled();
+    expect(settleBudget).not.toHaveBeenCalled();
+  });
+
+  // Otherwise one user over the limit could keep tying up the budget everyone shares.
+  it("does not touch the budget when the user is over the limit", async () => {
+    vi.mocked(rateLimit).mockResolvedValue("limited");
+    await send(await validBody());
+    expect(reserveBudget).not.toHaveBeenCalled();
+  });
+
+  it("settles the reservation with the real cost", async () => {
+    await send(await validBody());
+    expect(settleBudget).toHaveBeenCalledExactlyOnceWith(BUDGET_KEY, 1_800);
+  });
+
+  it("settles failed grading too, because bad output is still billed", async () => {
+    evaluate.mockResolvedValue({ ok: false, reason: "invalid_output", cost: 2_600 });
+    await send(await validBody());
+    expect(settleBudget).toHaveBeenCalledExactlyOnceWith(BUDGET_KEY, 2_600);
+  });
+
+  // cost: 0 here means "unknown", not "free": Google finishes and bills the call we left.
+  it("keeps the reservation after a timeout", async () => {
+    evaluate.mockResolvedValue({ ok: false, reason: "timeout", cost: 0 });
+    await send(await validBody());
+    expect(settleBudget).not.toHaveBeenCalled();
+  });
+
   it("grades an open answer and returns the verdicts", async () => {
     expect(await send(await validBody())).toEqual({ status: 200, body: graded.result });
   });
 
   // The client opens the self-assessment screen on 503; the reason stays in our logs.
   it.each(["timeout", "provider_error", "invalid_output"] as const)("answers 503 when grading fails with %s", async (reason) => {
-    evaluate.mockResolvedValue({ ok: false, reason });
+    evaluate.mockResolvedValue({ ok: false, reason, cost: 0 });
     expect(await send(await validBody())).toEqual({ status: 503, body: { error: "evaluation_unavailable" } });
   });
 

@@ -18,8 +18,8 @@ export type EvaluationResult = z.infer<typeof evaluationResultSchema>;
 export type EvaluationFailure = "timeout" | "provider_error" | "invalid_output";
 
 export type EvaluationOutcome =
-  | { ok: true; result: EvaluationResult }
-  | { ok: false; reason: EvaluationFailure };
+  | { ok: true; result: EvaluationResult; cost: number }
+  | { ok: false; reason: EvaluationFailure; cost: number };
 
 export interface Evaluator {
   evaluate(input: EvaluationInput): Promise<EvaluationOutcome>;
