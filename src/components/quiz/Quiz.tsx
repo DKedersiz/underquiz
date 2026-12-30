@@ -100,12 +100,29 @@ export default function Quiz({ topic }: { topic: TopicView }) {
         {header}
         <ReviewStep
           key={q.id}
+          topicId={topic.id}
+          contentKey={state.contentKey}
           question={q}
+          evaluation={state.evaluations?.[q.id]}
           position={tr.review.progress(state.reviewIndex + 1, toReview.length)}
           text={answer.type === "open" ? answer.text : ""}
           met={answer.type === "open" ? answer.met : undefined}
           saved={state.reviewed.includes(q.id)}
           isLast={state.reviewIndex === toReview.length - 1}
+          // Arrives seconds after the render that asked for it, so it builds on the latest state.
+          onGraded={(result) =>
+            setState((s) => {
+              const a = s.answers[q.id];
+              if (a?.type !== "open") return s;
+              const met = result.rubric.filter((v) => v.hit).map((v) => v.id);
+              return {
+                ...s,
+                answers: { ...s.answers, [q.id]: { ...a, met } },
+                evaluations: { ...s.evaluations, [q.id]: result },
+                reviewed: [...s.reviewed.filter((id) => id !== q.id), q.id],
+              };
+            })
+          }
           onSave={(met) =>
             update({
               answers: { ...state.answers, [q.id]: { type: "open", text: answer.type === "open" ? answer.text : "", met } },
@@ -124,7 +141,7 @@ export default function Quiz({ topic }: { topic: TopicView }) {
 
   return (
     <div>
-      <Results topic={topic} answers={state.answers} onRestart={() => setState(freshState(topic))} saveStatus= {state.saveStatus} />
+      <Results topic={topic} answers={state.answers} evaluations={state.evaluations} onRestart={() => setState(freshState(topic))} saveStatus= {state.saveStatus} />
     </div>
   );
 }

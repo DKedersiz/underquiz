@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { tr } from "@/messages/tr";
 import { normalizeResult } from "./normalize";
 import type { EvaluationInput, EvaluationResult } from "./types";
 
@@ -47,7 +48,7 @@ describe("normalizeResult", () => {
     const out = normalizeResult(raw, input);
 
     expect(out.rubric.find((v) => v.id === "r2")).toMatchObject({ hit: false });
-    expect(out.misconceptions).toEqual([{ id: "m1", hit: false, reason: "missing from model output" }]);
+    expect(out.misconceptions).toEqual([{ id: "m1", hit: false, reason: tr.review.notGraded }]);
   });
 
   it("downgrades a hit whose quote is not in the answer", () => {
@@ -57,7 +58,7 @@ describe("normalizeResult", () => {
     const out = normalizeResult(raw, input);
 
     expect(out.rubric[0]).toMatchObject({ id: "r1", hit: false });
-    expect(out.rubric[0].reason).toContain("quote not found");
+    expect(out.rubric[0].reason).toBe(tr.review.quoteNotFound);
   });
 
   it("applies the same rules to misconceptions", () => {

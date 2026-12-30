@@ -1,3 +1,4 @@
+import type { EvaluationResult } from "@/lib/evaluation/types";
 import type { Answers, TopicView } from "@/lib/quiz/types";
 
 export type Phase = "answering" | "reviewing" | "results";
@@ -8,7 +9,10 @@ export type QuizState = {
   phase: Phase;
   index: number;
   reviewIndex: number;
-  reviewed: string[]; // open questions whose self-assessment was saved
+  reviewed: string[]; // open questions that are graded, by the LLM or by the user
+  // LLM verdicts by question id, kept so a reload does not pay for the same answer twice.
+  // Absent in sessions saved before LLM grading and for self-assessed answers.
+  evaluations?: Record<string, EvaluationResult>;
   answers: Answers;
   optionOrder: Record<string, string[]>;
   saveStatus?: SaveStatus;

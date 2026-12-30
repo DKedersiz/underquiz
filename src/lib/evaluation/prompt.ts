@@ -12,7 +12,8 @@ For EVERY rubric item and EVERY misconception listed, return one verdict:
 - Credit only what the answer itself claims. A sentence the answer quotes, attributes to someone else
   ("a colleague told me ...") or then rejects is not the answer's idea: if the answer says "X is wrong", X is not a hit.
   Judge the answer's final position, not the words it contains.
-- reason: one short sentence explaining the verdict.
+- reason: one short sentence in Turkish explaining the verdict. The person who wrote the answer reads it,
+  so address them directly and keep code identifiers and technical terms as they are.
 - quote: when hit = true, copy the shortest exact span from the answer that supports it, character for character.
   Do not paraphrase, translate or fix typos in the quote. Omit quote when hit = false.
 

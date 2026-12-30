@@ -1,3 +1,4 @@
+import { tr } from "@/messages/tr";
 import type { EvaluationInput, EvaluationResult, ItemVerdict } from "./types";
 
 function normalizeItems(
@@ -17,14 +18,14 @@ function normalizeItems(
     const v = byId.get(item.id);
 
     if (!v) {
-      return { id: item.id, hit: false, reason: "missing from model output" };
+      return { id: item.id, hit: false, reason: tr.review.notGraded };
     }
 
     if (v.hit && (!v.quote || !answer.includes(v.quote))) {
       return {
         ...v,
         hit: false,
-        reason: `${v.reason} (downgraded: quote not found in answer)`,
+        reason: tr.review.quoteNotFound,
       };
     }
 

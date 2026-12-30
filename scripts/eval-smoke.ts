@@ -9,7 +9,8 @@ import { readFileSync } from "node:fs";
 import { parse } from "yaml";
 import { questionSchema } from "../src/lib/content/schema";
 import { GeminiEvaluator } from "../src/lib/evaluation/gemini";
-import type { EvaluationInput, ItemVerdict } from "../src/lib/evaluation/types";
+import { toEvaluationInput } from "../src/lib/evaluation/input";
+import type { ItemVerdict } from "../src/lib/evaluation/types";
 
 type Entry = {
   id: string;
@@ -42,12 +43,7 @@ async function main() {
   const question = questionSchema.parse(parse(readFileSync(entry.source, "utf8")));
   if (question.type !== "open") throw new Error(`${entry.source} is not an open question`);
 
-  const input: EvaluationInput = {
-    question: question.prompt.tr,
-    answer: entry.answer,
-    rubric: question.rubric.map((r) => ({ id: r.id, text: r.point.tr })),
-    misconceptions: question.misconceptions.map((m) => ({ id: m.id, text: m.text.tr })),
-  };
+  const input = toEvaluationInput(question, entry.answer);
 
   const started = Date.now();
   const outcome = await new GeminiEvaluator(apiKey, model).evaluate(input);

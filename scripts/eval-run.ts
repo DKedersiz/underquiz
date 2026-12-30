@@ -13,6 +13,7 @@ import { setTimeout as sleep } from "node:timers/promises";
 import { parse } from "yaml";
 import { questionSchema } from "../src/lib/content/schema";
 import { GeminiEvaluator } from "../src/lib/evaluation/gemini";
+import { toEvaluationInput } from "../src/lib/evaluation/input";
 import type {
   EvaluationFailure,
   EvaluationInput,
@@ -90,12 +91,7 @@ function report(name: string, c: Counts) {
 function toInput(entry: Entry): EvaluationInput {
   const question = questionSchema.parse(parse(readFileSync(entry.source, "utf8")));
   if (question.type !== "open") throw new Error(`${entry.source} is not an open question`);
-  return {
-    question: question.prompt.tr,
-    answer: entry.answer,
-    rubric: question.rubric.map((r) => ({ id: r.id, text: r.point.tr })),
-    misconceptions: question.misconceptions.map((m) => ({ id: m.id, text: m.text.tr })),
-  };
+  return toEvaluationInput(question, entry.answer);
 }
 
 async function main() {
